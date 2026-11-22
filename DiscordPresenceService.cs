@@ -10,7 +10,7 @@ namespace SomaMetalTray;
 /// connecting and reconnecting to it in the background on its own).
 ///
 /// Ported from DeathFmTray unchanged aside from branding - fed by PlayerForm
-/// the same way as LastFmScrobbler: only while actually playing.
+/// only while actually playing.
 /// </summary>
 public sealed class DiscordPresenceService : IDisposable
 {

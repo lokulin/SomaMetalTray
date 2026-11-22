@@ -8,8 +8,7 @@ namespace SomaMetalTray;
 
 /// <summary>
 /// Shows a Windows toast notification whenever the currently playing track
-/// changes, fed by the same events <see cref="SmtcService"/> and
-/// <see cref="LastFmScrobbler"/> already use. Ported from DeathFmTray
+/// changes, fed by the same events <see cref="SmtcService"/> already uses. Ported from DeathFmTray
 /// unchanged aside from branding/paths.
 ///
 /// Deliberately gated on actually playing, not just "metadata changed":

@@ -67,7 +67,7 @@ internal static class WindowChromeHelper
     }
 
     /// <summary>
-    /// For secondary dialogs (SettingsForm) that still use a normal native
+    /// For secondary dialogs that still use a normal native
     /// title bar - unaffected by the seam investigation above, since a small
     /// dialog's caption never showed the same visible artifact.
     /// </summary>

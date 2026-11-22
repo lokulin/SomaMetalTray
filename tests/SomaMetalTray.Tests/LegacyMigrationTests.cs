@@ -53,15 +53,13 @@ public sealed class LegacyMigrationTests : IDisposable
     public void Imports_deathfmtray_settings_when_there_is_no_soma_data()
     {
         Write("DeathFmTray", "settings.json", """
-            {"Volume":0.42,"LastFmSessionKey":"abc","LastFmUsername":"someone","StationUrl":"https://death.fm/player.php?station=dfm","WindowSizeLocked":true}
+            {"Volume":0.42,"StationUrl":"https://death.fm/player.php?station=dfm","WindowSizeLocked":true}
             """);
 
         Assert.True(LegacyMigration.MigrateData(_root));
         AppSettings? imported = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(NewFile("settings.json")));
         Assert.NotNull(imported);
         Assert.Equal(0.42, imported!.Volume);
-        Assert.Equal("abc", imported.LastFmSessionKey);
-        Assert.Equal("someone", imported.LastFmUsername);
         Assert.Equal("dfm", imported.StationId);
     }
 

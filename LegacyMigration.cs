@@ -8,7 +8,7 @@ namespace SomaMetalTray;
 /// <summary>
 /// One-time carry-over from the apps Blastbeat Player replaces, run on every start but a no-op once done:
 /// - settings/likes/history from %AppData%\SomaMetalTray (the previous name of this app), else
-/// - Last.fm login, volume, window position and station from DeathFmTray's settings;
+/// - volume, window position and station from DeathFmTray's settings;
 /// - the "Start with Windows" entry, moved to the new name (and the new exe path).
 /// Old folders are left in place (the old apps may still be installed). Never throws.
 /// </summary>

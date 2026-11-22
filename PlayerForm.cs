@@ -60,7 +60,6 @@ public sealed class PlayerForm : Form
     private readonly ArtworkService _artwork;
     private readonly AudioPlayerService _audio;
     private readonly TrackChangeNotifier _trackChangeNotifier;
-    private readonly LastFmScrobbler _lastFm;
     private readonly DiscordPresenceService _discord;
     private readonly CastService _cast;
     private readonly WishlistRepository _wishlist;
@@ -141,7 +140,6 @@ public sealed class PlayerForm : Form
         _artwork = new ArtworkService(settings);
         _audio = new AudioPlayerService(settings, _station);
         _trackChangeNotifier = new TrackChangeNotifier(settings);
-        _lastFm = new LastFmScrobbler(settings);
         _discord = new DiscordPresenceService(settings);
         _discord.StationName = _station.DisplayName;
         _discord.Start();
@@ -820,15 +818,11 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
             _realDuration = null;
             UpdateProgress();
 
-            if (_isPlaying)
-                _lastFm.OnTrackChanged(metadata);
-
             // SMTC/toast/Discord metadata that needs art is pushed once
             // artwork resolves - see UpdateArtworkAsync - rather than here,
             // since SomaFM's own feed never supplies art (TrackMetadata.ArtUrl
             // is always empty) and pushing text-only metadata first just
-            // means a second update moments later once art shows up. Last.fm
-            // scrobbling doesn't use art, so it fires immediately above.
+            // means a second update moments later once art shows up.
             _ = UpdateArtworkAsync(metadata);
         }));
     }
@@ -1005,7 +999,7 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
         LikeStateChanged?.Invoke();
     }
 
-    /// <summary>Likes or unlikes the current track: local list, wishlist-server queue (private builds) and Last.fm love.</summary>
+    /// <summary>Likes or unlikes the current track: local list, and wishlist-server queue (private builds).</summary>
     public async Task ToggleLikeAsync()
     {
         if (_lastMetadata is not TrackMetadata track || IsDisposed)
@@ -1021,7 +1015,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
             return;
 
         bool liked = await _wishlist.ToggleAsync(entry);
-        _ = _lastFm.SetLovedAsync(entry.Artist, entry.Title, liked);
 
         if (!IsDisposed)
         {
@@ -1219,11 +1212,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
         }
 
         menu.Items.Add(new ToolStripSeparator());
-        ThemedMenu.Add(menu, "Settings...", (_, _) =>
-        {
-            using var settingsForm = new SettingsForm(_settings, this);
-            settingsForm.ShowDialog(this);
-        }, Glyphs.Settings);
         ThemedMenu.Add(menu, "Hide to Tray", (_, _) => Hide(), Glyphs.Minimize);
         menu.Items.Add(new ToolStripSeparator());
         ThemedMenu.Add(menu, "Exit", (_, _) => ExitRequested?.Invoke(), Glyphs.Exit);
@@ -1307,7 +1295,7 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
         _settings.StationId = station.Id;
         SettingsStore.Save(_settings);
 
-        // Blank the previous station's track so nothing stale is shown (or scrobbled/pushed) meanwhile.
+        // Blank the previous station's track so nothing stale is shown (or pushed) meanwhile.
         _lastMetadata = null;
         UpdateHeart();
         _trackStartTime = null;
@@ -1429,7 +1417,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
 
             if (state == PlaybackState.Stopped && wasPlaying)
             {
-                _lastFm.OnPlaybackStopped();
                 _discord.OnPlaybackStopped();
             }
             else if (!wasPlaying && _isPlaying && _lastMetadata is TrackMetadata current)
@@ -1439,7 +1426,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
                 // captured before Play was pressed, no new metadata event
                 // will fire for it - feed it in directly here instead of
                 // waiting for the next track change.
-                _lastFm.OnTrackChanged(current);
                 _discord.OnTrackChanged(current, ResolveDiscordArtUrl(current));
                 RecordHistory(current);
             }
@@ -1680,62 +1666,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
         Close();
     }
 
-    public bool IsLastFmAuthorized => _lastFm.IsAuthorized;
-    public string? LastFmUsername => _settings.LastFmUsername;
-
-    /// <summary>
-    /// Runs Last.fm's "desktop application" auth flow: get a token, send the
-    /// user to authorize it in their real browser, then (once they confirm
-    /// they've done so) exchange it for a session key that doesn't expire
-    /// until revoked.
-    /// </summary>
-    public async Task ConnectLastFmAsync()
-    {
-        try
-        {
-            string token = await _lastFm.GetAuthTokenAsync();
-            Process.Start(new ProcessStartInfo(_lastFm.BuildAuthorizeUrl(token)) { UseShellExecute = true });
-
-            DialogResult result = MessageBox.Show(
-                "A browser window opened so you can authorize this app on Last.fm.\n\n" +
-                "Once you've approved it there, click OK to finish connecting.",
-                "Connect Last.fm",
-                MessageBoxButtons.OKCancel,
-                MessageBoxIcon.Information);
-            if (result != DialogResult.OK)
-                return;
-
-            (string sessionKey, string username) = await _lastFm.CompleteAuthAsync(token);
-            _settings.LastFmSessionKey = sessionKey;
-            _settings.LastFmUsername = username;
-            SettingsStore.Save(_settings);
-
-            MessageBox.Show(
-                $"Connected to Last.fm as {username}.",
-                AppInfo.Name,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(
-                $"Couldn't connect to Last.fm.\n\nDetails: {ex.Message}",
-                AppInfo.Name,
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-        }
-    }
-
-    public void DisconnectLastFm()
-    {
-        _settings.LastFmSessionKey = null;
-        _settings.LastFmUsername = null;
-        SettingsStore.Save(_settings);
-    }
-
-    /// <summary>Re-opens the Discord RPC connection - used by the settings dialog after the Client ID/toggle is changed.</summary>
-    public void RestartDiscordPresence() => _discord.Restart();
-
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == WM_SYSCOMMAND)
@@ -1799,7 +1729,6 @@ _stationButton.SetBounds(_castButton.Left - 6 - _m.DropdownWidth, clusterY + 3, 
             _nowPlaying.Dispose();
             _artwork.Dispose();
             _audio.Dispose();
-            _lastFm.Dispose();
             _upcomingCts?.Cancel();
             _queueHttp.Dispose();
             _wishlistApi?.Dispose();

@@ -8,7 +8,7 @@ using Timer = System.Windows.Forms.Timer;
 
 namespace SomaMetalTray;
 
-/// <summary>Now-playing metadata for the current track, source-agnostic (fed to SMTC/Last.fm/Discord/toasts).</summary>
+/// <summary>Now-playing metadata for the current track, source-agnostic (fed to SMTC/Discord/toasts).</summary>
 /// <param name="StartedAt">
 /// When this track started playing on the station, per SomaFM's "date" field
 /// (a Unix timestamp, seconds), if it parsed successfully - null otherwise.
