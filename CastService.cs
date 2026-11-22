@@ -27,11 +27,6 @@ public sealed class CastService : IDisposable
 {
     private const string ReceiverAppId = "0CD00C8F";
 
-    // One-way handoff of already-authenticated Last.fm credentials, matching
-    // DeathFmAndroid's PlaybackService.sendLastFmCredentialsToReceiver - lets
-    // the receiver keep scrobbling on its own after the sender disconnects.
-    private const string LastFmNamespace = "urn:x-cast:com.terraeclectic.deathfm.lastfm";
-
     private readonly AppSettings _settings;
     private ChromecastClient? _client;
 
@@ -81,12 +76,6 @@ public sealed class CastService : IDisposable
             Media media = BuildMedia(station);
             await client.MediaChannel.LoadAsync(media);
 
-            string? transportId = status?.Applications?.FirstOrDefault(a => a.AppId == ReceiverAppId)?.TransportId;
-            if (transportId is not null)
-            {
-                await SendLastFmCredentialsAsync(client, transportId);
-            }
-
             _client = client;
             CastingDeviceName = receiver.Name;
             State = CastState.Casting;
@@ -133,29 +122,6 @@ public sealed class CastService : IDisposable
         catch
         {
             // Best-effort - the cast session itself is still up if only the reload failed.
-        }
-    }
-
-    private async Task SendLastFmCredentialsAsync(ChromecastClient client, string transportId)
-    {
-        if (string.IsNullOrEmpty(_settings.LastFmSessionKey))
-        {
-            return;
-        }
-
-        try
-        {
-            string json = JsonSerializer.Serialize(new
-            {
-                apiKey = AppCredentials.LastFmApiKey,
-                apiSecret = AppCredentials.LastFmApiSecret,
-                sessionKey = _settings.LastFmSessionKey,
-            });
-            await client.SendAsync(logger: null, LastFmNamespace, json, transportId);
-        }
-        catch
-        {
-            // Best-effort - casting shouldn't fail just because the scrobble handoff did.
         }
     }
 

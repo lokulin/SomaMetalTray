@@ -36,17 +36,9 @@ public sealed class AppSettings
     // BLASTBEAT_ENGINE environment variable overrides this.
     public string? AudioEngine { get; set; }
 
-    // Last.fm scrobbling. The API key/secret identifying this app to Last.fm's
-    // API are compiled-in constants (see AppCredentials), not per-user
-    // settings. LastFmSessionKey/LastFmUsername are filled in automatically
-    // by the "Connect Last.fm..." flow once you've authorized the app in
-    // your browser.
-    public string? LastFmSessionKey { get; set; }
-    public string? LastFmUsername { get; set; }
-
     // Discord Rich Presence. The Client ID/default image key are compiled-in
     // constants (see AppCredentials) - no OAuth/user consent needed beyond
-    // that, unlike Last.fm, since this only talks to your own
+    // that, since this only talks to your own
     // already-running Discord desktop client over a local pipe.
     public bool DiscordPresenceEnabled { get; set; } = true;
 }

@@ -17,7 +17,7 @@ contributors. For what the app does and how to install it, see
 | `AudioPlayerService.cs` | Wraps `Windows.Media.Playback.MediaPlayer`; stream failover and self-healing (stall watchdog, resume from sleep, network back). |
 | `SomaFmService.cs` | Polls SomaFM's song-history and channel-branding endpoints. |
 | `ArtworkService.cs` | Art lookup: the station's own cover art first, then fanart.tv / Deezer / Bandcamp / iTunes; disk/memory cache. |
-| `CastService.cs`, `CastMenuHelper.cs` | Chromecast via Sharpcaster (device discovery, LOAD with `customData.stationId`, Last.fm credential handoff). |
+| `CastService.cs`, `CastMenuHelper.cs` | Chromecast via Sharpcaster (device discovery, LOAD with `customData.stationId`). |
 | `Wishlist.cs` | Likes: `WishlistEntry` (name folding), `WishlistRepository` (local-first + retry queue), `RemoteWishlistApi`. |
 | `PlayHistory.cs` | The last 500 tracks heard (persisted). |
 | `TrackPanel.cs` | The History / Upcoming list under or over the player: owner-drawn rows, thumbnails (`ThumbnailCache`), wheel scroll, row menu. |
@@ -26,14 +26,13 @@ contributors. For what the app does and how to install it, see
 | `UpdateChecker.cs` | Daily GitHub "latest release" check; notify-only. |
 | `LegacyMigration.cs` | One-time import from SomaMetalTray / DeathFmTray settings and the old autostart entry. |
 | `SmtcService.cs` | Drives Windows' System Media Transport Controls. |
-| `LastFmScrobbler.cs` | Now-playing, scrobbles, and love/unlove. |
 | `DiscordPresenceService.cs` | Discord Rich Presence. |
 | `TrackChangeNotifier.cs` | Toast on track change. |
 | `TrayAppContext.cs` | `NotifyIcon`, tray menu, update notice, app lifetime. |
-| `SettingsForm.cs`, `SettingsStore.cs` | Settings dialog; JSON settings in `%AppData%\BlastbeatPlayer\settings.json`. |
+| `SettingsStore.cs` | JSON settings in `%AppData%\BlastbeatPlayer\settings.json`. |
 | `StartupManager.cs`, `AumidShortcutHelper.cs` | Run-key autostart; Start Menu shortcut carrying the AUMID. |
 | `WindowChromeHelper.cs`, `SystemMenuHelper.cs` | Borderless-window dragging and system menu. |
-| `AppCredentials.cs` | Compiled-in Last.fm / Discord / fanart.tv application identifiers. |
+| `AppCredentials.cs` | Compiled-in Discord / fanart.tv application identifiers. |
 | `Logger.cs` | Rolling debug log at `%LOCALAPPDATA%\BlastbeatPlayer\debug.log`. |
 | `tools/GeneratePrivateConfig.cs` | MSBuild inline task behind the private-build credentials (not part of the app). |
 | `tests/SomaMetalTray.Tests/` | xUnit tests (wishlist, history, update tags, migration). |
@@ -149,7 +148,7 @@ A live stream cannot be paused, so stop is pause and play tunes in afresh. While
 now-playing source (`INowPlayingSource.Stop`; an epoch counter makes a poll already in flight drop its result), shows the station's
 name and logo instead of a track (title, heart, progress, SMTC entry cleared), and looks nothing up (no art, length or upcoming
 queue) and records nothing. Play starts the source again: it forgets its last track key, polls at once, and the resulting
-track event re-anchors the progress bar and refreshes track, art, Last.fm and Discord. `WarmUpStream` is a stream pre-connect, not a
+track event re-anchors the progress bar and refreshes track, art and Discord. `WarmUpStream` is a stream pre-connect, not a
 now-playing lookup, and stays.
 
 ## Album art lookup
@@ -209,27 +208,22 @@ provides a duration for a live radio stream. A countdown shows at the right
 end of the progress bar only when the real duration is known - left blank on
 the fake curve rather than counting down against a made-up total.
 
-## SMTC / Last.fm / Discord integration
+## SMTC / Discord integration
 
 `SmtcService` drives Windows' System Media Transport Controls (the volume
 flyout widget) from the same now-playing metadata as everything else.
-`LastFmScrobbler` scrobbles to Last.fm once the user has connected their own
-account. `DiscordPresenceService` shows a Rich Presence status with real
-per-track art. All three, along with `TrackChangeNotifier`'s toasts, read
+`DiscordPresenceService` shows a Rich Presence status with real
+per-track art. Both, along with `TrackChangeNotifier`'s toasts, read
 from `ArtworkService`'s resolved art rather than the (always-empty)
 `TrackMetadata.ArtUrl` field SomaFM itself returns.
 
 ## API keys / secrets
 
-Last.fm's API key/secret, the Discord Rich Presence Client ID/default image
-key, and the fanart.tv API key are this app's own registered application
-identifiers, compiled in as constants (`AppCredentials.cs`) - there's nothing
-to register or paste in to use scrobbling, Discord presence, or album art
-lookup. None of these identify or grant access to *your* account: Last.fm
-scrobbling still requires you to link your own account once via the
-Settings dialog's Connect button (tray icon -> Settings..., or right-click
-the title bar -> Settings...), which runs Last.fm's normal browser-based
-authorization flow and stores the resulting per-user session key in
+The Discord Rich Presence Client ID/default image key and the fanart.tv API
+key are this app's own registered application identifiers, compiled in as
+constants (`AppCredentials.cs`) - there's nothing to register or paste in to
+use Discord presence or album art lookup. None of these identify or grant
+access to *your* account. User settings live in
 `%AppData%\BlastbeatPlayer\settings.json` - **never commit that file** (the
 repo's `.gitignore` also excludes a stray `settings.json` dropped in the
 project directory during local testing, as a second line of defense).
@@ -302,16 +296,14 @@ changes after `Init` (so each session re-inits), and fails the session if the de
 
 `CastService` (Sharpcaster, CASTv2) discovers devices over mDNS on demand, launches/joins receiver app `0CD00C8F`
 ([DeathFmCastReceiver](../DeathFmCastReceiver)) and LOADs the station's stream with
-`customData: { stationId }` - the receiver picks its own now-playing feed and branding from that. It then hands the
-receiver the Last.fm credentials over `urn:x-cast:com.terraeclectic.deathfm.lastfm` so scrobbling continues without this
-PC. Starting a cast stops local playback; stopping only disconnects the sender (the receiver keeps playing).
+`customData: { stationId }` - the receiver picks its own now-playing feed and branding from that. Starting a cast stops local playback; stopping only disconnects the sender (the receiver keeps playing).
 SomaFM casting relies on the receiver's `somafm-metal` entry and is lightly tested on real devices.
 
 ## Likes and the private build
 
 Pressing the heart toggles the track in `WishlistRepository` (local `wishlist.json`, keyed by a name folding identical
 to the wishlist server's key normalisation - note it uses the Win32 `NormalizeString`, because
-`string.Normalize` does nothing under `InvariantGlobalization`), loves/unloves it on Last.fm if connected, and - only
+`string.Normalize` does nothing under `InvariantGlobalization`), and - only
 when built with credentials - queues a `POST`/`DELETE /wishlist` to the wishlist server, with a persisted
 retry queue (latest intent per track wins; oldest-first; stops at the first failure; 401/403/408/429/5xx retried, other
 4xx dropped). It is a port of DeathFmAndroid's `WishlistRepository`.
@@ -348,6 +340,6 @@ inside it.**
 
 The user-visible identity lives in `AppInfo` (name, data folders, AUMID, mutex). The system-menu command ids are masked
 by Windows to a multiple of 0x10, so groups of commands (stations, views) step by 0x10. On startup `LegacyMigration`
-copies `%AppData%\SomaMetalTray\*.json` to `%AppData%\BlastbeatPlayer` (or imports Last.fm login/volume/window/station
+copies `%AppData%\SomaMetalTray\*.json` to `%AppData%\BlastbeatPlayer` (or imports volume/window/station
 from `%AppData%\DeathFmTray\settings.json` if there is no Soma data), moves the `SomaMetalTray` Run-key entry to the
 new name, and `AumidShortcutHelper` replaces the old Start Menu shortcut. Old folders are never deleted.

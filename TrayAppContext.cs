@@ -132,8 +132,6 @@ public sealed class TrayAppContext : ApplicationContext
         ToolStripMenuItem showItem = ThemedMenu.Add(menu, "Show Player", (_, _) => ShowPlayer(), Glyphs.Music);
         showItem.Font = new Font(menu.Font, FontStyle.Bold);
 
-        ThemedMenu.Add(menu, "Settings...", (_, _) => ShowSettings(), Glyphs.Settings);
-
         menu.Items.Add(new ToolStripSeparator());
 
         ToolStripMenuItem startWithWindowsItem = Toggle(menu, "Start with Windows", StartupManager.IsEnabled(), on => StartupManager.SetEnabled(on));
@@ -215,12 +213,6 @@ public sealed class TrayAppContext : ApplicationContext
     }
 
     private void ShowPlayer() => _playerForm.ShowAndActivate();
-
-    private void ShowSettings()
-    {
-        using var settingsForm = new SettingsForm(_settings, _playerForm);
-        settingsForm.ShowDialog();
-    }
 
     private void ExitApplication()
     {

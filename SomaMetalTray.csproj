@@ -18,7 +18,7 @@
          app name when it can't otherwise resolve a friendly name. -->
     <AssemblyTitle>Blastbeat Player</AssemblyTitle>
     <Product>Blastbeat Player</Product>
-    <Description>A Windows tray player for Death.FM and SomaFM's Metal Detector, with Chromecast, likes, history and Last.fm</Description>
+    <Description>A Windows tray player for Death.FM and SomaFM's Metal Detector, with Chromecast, likes and history</Description>
     <Company>Terra Eclectic</Company>
     <Version>0.6.0</Version>
     <FileVersion>0.6.0.0</FileVersion>
