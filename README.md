@@ -62,19 +62,7 @@ release process.
 
 ## Known issues
 
-- Cast is ported from DeathFmTray, and SomaFM casting depends on the receiver's
-  `somafm-metal` station, which has had little real-device testing.
-- Bandcamp's art-lookup response shape is unverified against live traffic; it
-  fails soft into iTunes.
-- The disk art cache has no eviction.
-- Not code-signed (SmartScreen warns on first run).
-
-## Ideas
-
-- Global hotkeys (play/stop, like) - media keys already work via SMTC.
-- Verify the Bandcamp art lookup; add art-cache eviction.
-- Other Death.FM network stations and other SomaFM channels (the station layer
-  is built to take more).
+Tracked privately. The release is not code-signed (SmartScreen warns on first run).
 
 ## License
 
