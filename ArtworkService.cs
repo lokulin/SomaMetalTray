@@ -120,6 +120,7 @@ public sealed class ArtworkService : IDisposable
         await _lock.WaitAsync(ct);
         try
         {
+            ArtCacheTrim.Touch(DiskCachePath(key, positive: true)); // Eviction is least recently used.
             if (_memoryCache.TryGetValue(key, out CacheEntry cached) && !cached.IsExpiredNegative)
                 return cached.Image;
 
@@ -149,6 +150,7 @@ public sealed class ArtworkService : IDisposable
                 TrySaveToDisk(key, fetched.Image, fetched.SourceUrl, fetched.Duration);
             else
                 TrySaveNegativeMarkerToDisk(key);
+            ArtCacheTrim.Trim(_diskCacheDir);
 
             return fetched.Image;
         }

@@ -187,7 +187,9 @@ can otherwise return a same-titled track by a completely unrelated, more
 Results (including "no art anywhere" negative results, with a shorter TTL so
 they're eventually retried) are cached in memory and on disk under
 `%LOCALAPPDATA%\SomaMetalTray\ArtCache`, so a restart doesn't re-spend
-rate-limit budget re-fetching tracks already looked up before. Alongside the
+rate-limit budget re-fetching tracks already looked up before. The disk
+cache is capped at 100 MB (`ArtCacheTrim`): after each new lookup the least
+recently used entries are deleted, skipping any file that is locked. Alongside the
 cached `.jpg` itself, two small sidecar files capture data that came along
 for free in the same lookup: a `.url` file with the *public URL* the art came
 from (SMTC/toast notifications need a local file, Discord Rich Presence needs
