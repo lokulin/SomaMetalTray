@@ -345,3 +345,10 @@ by Windows to a multiple of 0x10, so groups of commands (stations, views) step b
 copies `%AppData%\SomaMetalTray\*.json` to `%AppData%\BlastbeatPlayer` (or imports volume/window/station
 from `%AppData%\DeathFmTray\settings.json` if there is no Soma data), moves the `SomaMetalTray` Run-key entry to the
 new name, and `AumidShortcutHelper` replaces the old Start Menu shortcut. Old folders are never deleted.
+
+## Working on it without disturbing the desktop
+- The stations are Death.FM and SomaFM Metal Detector only, and there are no global hotkeys: media keys work through SMTC.
+- Close the running app before publishing (file lock). On the dev PC only the existing `C:\Program Files\Metal Detector` folder is writable.
+- Screenshot a covered window with `PrintWindow(hwnd, hdc, 2)`. Drive it without focus with `PostMessage(hwnd, WM_SYSCOMMAND = 0x0112, id, 0)` and the system-menu ids in PlayerForm (stations `0x1100 + i*0x10`, views `0x1080+`, like `0x1070`, history `0x10B0`, cast `0x1060`). Keep ids multiples of `0x10`.
+- Toggling like in a private build likes a real track on a real account: don't use it in tests.
+- Logs: `%LOCALAPPDATA%\BlastbeatPlayer\debug.log`. Settings: `%AppData%\BlastbeatPlayer\`.
